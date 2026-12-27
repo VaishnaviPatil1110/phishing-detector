@@ -7,3 +7,4 @@ tldextract
 python-whois
 dnspython
 gunicorn
+mysql-connector-python
