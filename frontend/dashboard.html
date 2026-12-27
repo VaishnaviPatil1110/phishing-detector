@@ -356,7 +356,7 @@ pre {
 
 
 <script>
-const API = "http://127.0.0.1:5000";
+const API = "";
 
 
 // =====================================
@@ -475,16 +475,16 @@ function updateDashboard(data) {
 
     document.getElementById("whois_res").innerText =
         JSON.stringify(
-            data.whois_features || {},
+            data.whois || data.whois_features || {},
             null,
             2
         );
 
     document.getElementById("dns_res").innerText =
         "DNS:\n" +
-        JSON.stringify(data.dns_features || {}, null, 2) +
+        JSON.stringify(data.dns || data.dns_features || {}, null, 2) +
         "\n\nSSL:\n" +
-        JSON.stringify(data.ssl_features || {}, null, 2);
+        JSON.stringify(data.ssl || data.ssl_features || {}, null, 2);
 
     // Explanation
     document.getElementById("explain").innerText =
