@@ -1,4 +1,5 @@
-from flask import Flask, request, jsonify
+import os
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import joblib
 import mysql.connector
@@ -12,11 +13,15 @@ from feature_extraction import (
     ssl_features
 )
 
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.join(BASE_DIR, "..", "frontend")
+MODEL_PATH = os.path.join(BASE_DIR, "..", "models", "model.pkl")
+
+app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
 CORS(app)
 
 # Load ML model
-model = joblib.load("../models/model.pkl")
+model = joblib.load(MODEL_PATH)
 
 # =========================
 # FEATURE LABELS
@@ -57,27 +62,16 @@ def run_prediction(url, threshold=0.6):
     dns_f   = dns_features(domain)
     ssl_f   = ssl_features(domain)
 
-    # Debug logging — remove in production
-    print(f"\n[DEBUG] URL     : {url}")
-    print(f"[DEBUG] Domain  : {domain}")
-    print(f"[DEBUG] url_f   : {url_f}")
-    print(f"[DEBUG] whois_f : {whois_f}")
-    print(f"[DEBUG] dns_f   : {dns_f}")
-    print(f"[DEBUG] ssl_f   : {ssl_f}")
-
     all_features = url_f + whois_f + dns_f + ssl_f
-    print(f"[DEBUG] Total features ({len(all_features)}): {all_features}")
 
     try:
-        prob       = model.predict_proba([all_features])[0]
-        risk_score = round(float(prob[1]) * 100, 1)
-        is_phishing = prob[1] >= threshold   # use threshold, not raw predict()
+        prob        = model.predict_proba([all_features])[0]
+        risk_score  = round(float(prob[1]) * 100, 1)
+        is_phishing = prob[1] >= threshold
     except Exception:
         prediction  = model.predict([all_features])[0]
         is_phishing = prediction == 1
         risk_score  = 100 if is_phishing else 10
-
-    print(f"[DEBUG] is_phishing={is_phishing}, risk_score={risk_score}")
 
     return {
         "is_phishing": is_phishing,
@@ -174,7 +168,7 @@ def save_email(email, content, prediction):
 # =========================
 @app.route("/")
 def home():
-    return "Phishing Detection API Running"
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
 @app.route("/debug_model", methods=["GET"])
@@ -188,8 +182,7 @@ def debug_model():
         info["top_feature_importances"] = sorted(
             enumerate(model.feature_importances_), key=lambda x: -x[1]
         )[:10]
-    # Test prediction on a known-safe URL
-    test_url = "https://www.google.com"
+    test_url = "https://google.com"
     try:
         result = run_prediction(test_url)
         info["test_google"] = {
@@ -213,7 +206,6 @@ def analyze():
     if not url:
         return jsonify({"error": "URL required"}), 400
 
-    # Ensure URL has a scheme
     if not url.startswith(("http://", "https://")):
         url = "http://" + url
 
@@ -294,4 +286,5 @@ def history():
 # RUN SERVER
 # =========================
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
