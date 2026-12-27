@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/frontend/index.html" },
+    { "source": "/(.*\\.(?:css|js|png|jpg|jpeg|svg|ico))", "destination": "/frontend/$1" }
+  ]
+}
