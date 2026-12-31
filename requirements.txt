@@ -2,9 +2,8 @@ flask
 flask-cors
 pandas
 scikit-learn==1.8.0
-joblib
+joblib==1.5.3
 tldextract
 python-whois
 dnspython
 gunicorn
-mysql-connector-python
